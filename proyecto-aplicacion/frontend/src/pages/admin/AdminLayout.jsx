@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import Logo from '../../components/Logo'
 import { useAuth } from '../../hooks/useAuth'
-const menu = [['/admin', 'Dashboard', ['Administrador', 'Empleado']], ['/admin/usuarios', 'Usuarios', ['Administrador']]]
+const menu = [['/admin', 'Dashboard', ['Administrador', 'Empleado']], ['/admin/pedidos', 'Pedidos', ['Administrador', 'Empleado']], ['/admin/usuarios', 'Usuarios', ['Administrador']]]
 export default function AdminLayout() {
   const { user, logout } = useAuth(), nav = useNavigate(), [open, setOpen] = useState(false)
   return (

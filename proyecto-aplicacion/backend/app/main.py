@@ -15,13 +15,39 @@ app.include_router(auth.r); app.include_router(usuarios.r); app.include_router(u
 def seed():
     Base.metadata.create_all(engine)
     db = SessionLocal()
-    if not db.query(Rol).count():
-        perms = [Permiso(nombre=n) for n in ("usuarios.gestionar", "productos.gestionar", "tienda.comprar")]
-        db.add_all(perms); db.flush()
-        db.add_all([Rol(id=1, nombre="Administrador", permisos=perms), Rol(id=2, nombre="Empleado", permisos=[perms[1]]),
-                    Rol(id=3, nombre="Cliente", permisos=[perms[2]])]); db.flush()
-        db.add(Usuario(nombre="Admin", apellido="Sistema", tipo_documento="CC", numero_documento="100000",
-                       direccion="Sede principal", telefono="3000000000", email=os.getenv("ADMIN_EMAIL"),
-                       password_hash=hash_password(os.getenv("ADMIN_PASSWORD")), rol_id=1))
+    try:
+        permission_names = ("usuarios.gestionar", "productos.gestionar", "pedidos.gestionar",
+                            "tienda.comprar", "pedidos.consultar")
+        permissions = {}
+        for name in permission_names:
+            permission = db.query(Permiso).filter_by(nombre=name).first()
+            if not permission:
+                permission = Permiso(nombre=name)
+                db.add(permission)
+            permissions[name] = permission
+        db.flush()
+
+        role_permissions = {
+            "Administrador": list(permissions.values()),
+            "Empleado": [permissions["productos.gestionar"], permissions["pedidos.gestionar"]],
+            "Cliente": [permissions["tienda.comprar"], permissions["pedidos.consultar"]],
+        }
+        roles = {}
+        for name, assigned_permissions in role_permissions.items():
+            role = db.query(Rol).filter_by(nombre=name).first()
+            if not role:
+                role = Rol(nombre=name)
+                db.add(role)
+            role.permisos = assigned_permissions
+            roles[name] = role
+        db.flush()
+
+        admin_email = os.getenv("ADMIN_EMAIL")
+        admin_password = os.getenv("ADMIN_PASSWORD")
+        if admin_email and admin_password and not db.query(Usuario).filter_by(email=admin_email).first():
+            db.add(Usuario(nombre="Admin", apellido="Sistema", tipo_documento="CC", numero_documento="100000",
+                           direccion="Sede principal", telefono="3000000000", email=admin_email,
+                           password_hash=hash_password(admin_password), rol_id=roles["Administrador"].id))
         db.commit()
-    db.close()
+    finally:
+        db.close()

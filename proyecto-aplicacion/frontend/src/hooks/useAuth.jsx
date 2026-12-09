@@ -7,6 +7,12 @@ export function AuthProvider({ children }) {
     const s = remember ? localStorage : sessionStorage
     s.setItem('token', data.access_token); s.setItem('user', JSON.stringify(data.user)); setUser(data.user)
   }
-  const logout = () => { localStorage.clear(); sessionStorage.clear(); setUser(null) }
+  const logout = () => {
+    for (const storage of [localStorage, sessionStorage]) {
+      storage.removeItem('token')
+      storage.removeItem('user')
+    }
+    setUser(null)
+  }
   return <Ctx.Provider value={{ user, login, logout }}>{children}</Ctx.Provider>
 }
